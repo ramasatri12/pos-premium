@@ -1,0 +1,117 @@
+<div 
+    x-show="modalPaymentOpen" 
+    style="display: none;"
+    class="ui-modal-backdrop"
+    x-transition.opacity
+>
+    <div 
+        class="ui-modal w-full max-w-2xl"
+        @click.away="modalPaymentOpen = false" {{-- Klik luar = tutup (opsional) --}}
+        x-transition.scale
+    >
+        <div class="ui-modal__header bg-slate-50">
+            <h3 class="ui-modal__title">Pembayaran</h3>
+            <button @click="closePaymentModal()" class="text-slate-400 hover:text-slate-600">&times;</button>
+        </div>
+
+        <div class="ui-modal__body grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {{-- KIRI: Ringkasan --}}
+            <div class="space-y-4">
+                <div class="bg-teal-50 p-4 rounded-xl border border-teal-100 text-center">
+                    <div class="text-sm text-teal-600 font-medium mb-1">Total Tagihan</div>
+                    <div class="text-3xl font-bold text-teal-800" x-text="formatRupiah(grandTotal)"></div>
+                </div>
+
+                <div>
+                    <label class="ui-label mb-2 block">Metode Pembayaran</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button 
+                            @click="paymentMethod = 'cash'"
+                            :class="paymentMethod === 'cash' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                            class="py-2 rounded-lg text-sm font-medium border transition"
+                        >
+                            Tunai
+                        </button>
+                        <button 
+                            @click="paymentMethod = 'qris'"
+                            :class="paymentMethod === 'qris' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                            class="py-2 rounded-lg text-sm font-medium border transition"
+                        >
+                            QRIS
+                        </button>
+                        <button 
+                            @click="paymentMethod = 'transfer'"
+                            :class="paymentMethod === 'transfer' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'"
+                            class="py-2 rounded-lg text-sm font-medium border transition"
+                        >
+                            Transfer
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Catatan --}}
+                <div>
+                    <label class="ui-label mb-1 block">Catatan (Opsional)</label>
+                    <textarea x-model="note" rows="2" class="w-full rounded-lg border-slate-200 text-sm focus:ring-teal-200 focus:border-teal-400" placeholder="Contoh: Tanpa struk..."></textarea>
+                </div>
+            </div>
+
+            {{-- KANAN: Input Uang --}}
+            <div class="space-y-4">
+                
+                {{-- Input Amount --}}
+                <div x-show="paymentMethod === 'cash'">
+                    <label class="ui-label mb-1 block">Uang Diterima</label>
+                    <input 
+                        type="number" 
+                        x-model="payAmount" 
+                        class="w-full text-2xl font-bold text-right rounded-xl border-slate-200 py-3 focus:ring-teal-200 focus:border-teal-400"
+                        placeholder="0"
+                    >
+                </div>
+
+                {{-- Quick Buttons (Cash Only) --}}
+                <div x-show="paymentMethod === 'cash'" class="grid grid-cols-2 gap-2">
+                    <button @click="payAmount = grandTotal" class="py-2 px-3 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition text-left">
+                        Uang Pas
+                    </button>
+                    <button @click="payAmount = 50000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                        Rp 50.000
+                    </button>
+                    <button @click="payAmount = 100000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                        Rp 100.000
+                    </button>
+                     {{-- Suggest Next Amount (Misal total 18rb, suggest 20rb) --}}
+                    <button @click="payAmount = Math.ceil(grandTotal / 10000) * 10000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                        <span x-text="'Rp ' + (Math.ceil(grandTotal / 10000) * 10000).toLocaleString('id-ID')"></span>
+                    </button>
+                </div>
+
+                {{-- Non-Cash Message --}}
+                <div x-show="paymentMethod !== 'cash'" class="bg-blue-50 p-4 rounded-xl text-blue-700 text-sm">
+                    Pastikan pembayaran sudah diterima sebelum memproses transaksi.
+                </div>
+
+                {{-- Kembalian --}}
+                <div x-show="paymentMethod === 'cash'" class="pt-4 border-t border-slate-100 flex justify-between items-end">
+                    <div class="text-sm text-slate-500">Kembalian</div>
+                    <div class="text-2xl font-bold" :class="calculateChange() >= 0 ? 'text-slate-800' : 'text-rose-500'" x-text="formatRupiah(calculateChange())"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="ui-modal__footer">
+            <button @click="closePaymentModal()" class="ui-btn ui-btn-secondary w-full md:w-auto">Batal</button>
+            <button 
+                @click="submitTransaction()" 
+                :disabled="isProcessing || (paymentMethod === 'cash' && calculateChange() < 0)"
+                class="ui-btn ui-btn-primary w-full md:w-auto flex-1 text-lg py-3"
+            >
+                <span x-show="!isProcessing">Proses Pembayaran</span>
+                <span x-show="isProcessing">Memproses...</span>
+            </button>
+        </div>
+    </div>
+</div>

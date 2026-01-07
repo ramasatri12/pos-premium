@@ -1,0 +1,204 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ======================================================
+   FONT
+====================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* ======================================================
+   GLOBAL COMPONENT SYSTEM
+====================================================== */
+@layer components {
+
+  /* =========================
+     CARD
+  ========================= */
+  .ui-card {
+    @apply bg-white border border-slate-100 rounded-2xl shadow-sm;
+  }
+
+  .ui-card__header {
+    @apply px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4;
+  }
+
+  .ui-card__title {
+    @apply text-base lg:text-lg font-semibold text-slate-900;
+  }
+
+  .ui-card__subtitle {
+    @apply text-sm text-slate-500;
+  }
+
+  .ui-card__body {
+    @apply p-5;
+  }
+
+  /* =========================
+     TYPOGRAPHY
+  ========================= */
+  .ui-h1 {
+    @apply text-xl lg:text-2xl font-semibold text-slate-900 tracking-tight;
+  }
+
+  .ui-h2 {
+    @apply text-lg lg:text-xl font-semibold text-slate-900;
+  }
+
+  .ui-h3 {
+    @apply text-base lg:text-lg font-semibold text-slate-900;
+  }
+
+  .ui-text {
+    @apply text-sm lg:text-base text-slate-700;
+  }
+
+  .ui-muted {
+    @apply text-sm text-slate-500;
+  }
+
+  .ui-label {
+    @apply text-xs font-medium text-slate-600;
+  }
+
+  .ui-kpi {
+    @apply text-2xl lg:text-3xl font-semibold text-slate-900 tracking-tight;
+  }
+
+  /* =========================
+     BUTTON
+  ========================= */
+  .ui-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2
+           text-sm font-medium transition-colors duration-150;
+  }
+
+  .ui-btn-primary {
+    @apply ui-btn bg-teal-600 text-white
+           hover:bg-teal-700
+           focus:outline-none focus:ring-4 focus:ring-teal-200;
+  }
+
+  .ui-btn-secondary {
+    @apply ui-btn bg-white text-slate-700
+           border border-slate-200
+           hover:bg-slate-50;
+  }
+
+  .ui-btn-danger {
+    @apply ui-btn bg-rose-600 text-white
+           hover:bg-rose-700
+           focus:outline-none focus:ring-4 focus:ring-rose-200;
+  }
+
+  .ui-btn:disabled {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* =========================
+     BADGE / STATUS
+  ========================= */
+  .ui-badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-1
+           text-xs font-medium border;
+  }
+
+  .ui-badge-success {
+    @apply bg-emerald-50 text-emerald-700 border-emerald-200;
+  }
+
+  .ui-badge-warning {
+    @apply bg-amber-50 text-amber-700 border-amber-200;
+  }
+
+  .ui-badge-danger {
+    @apply bg-rose-50 text-rose-700 border-rose-200;
+  }
+
+  .ui-badge-info {
+    @apply bg-teal-50 text-teal-700 border-teal-200;
+  }
+
+  /* =========================
+     TABLE
+  ========================= */
+  .ui-table-wrap {
+    @apply overflow-x-auto rounded-2xl border border-slate-100 bg-white;
+  }
+
+  .ui-table {
+    @apply min-w-full text-sm;
+  }
+
+  .ui-table thead th {
+    @apply bg-slate-50 text-slate-600
+           font-semibold text-xs uppercase tracking-wide
+           px-4 py-3
+           border-b border-slate-100;
+  }
+
+  .ui-table tbody td {
+    @apply px-4 py-3 border-b border-slate-100 text-slate-700;
+  }
+
+  .ui-table tbody tr:hover {
+    @apply bg-slate-50/60;
+  }
+
+  .ui-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  /* =========================
+     EMPTY STATE
+  ========================= */
+  .ui-empty {
+    @apply text-center text-slate-500 py-10 text-sm;
+  }
+
+  /* =========================
+     MODAL
+  ========================= */
+  .ui-modal-backdrop {
+    @apply fixed inset-0 z-50
+           bg-slate-900/40 backdrop-blur-sm
+           flex items-center justify-center p-4;
+  }
+
+  .ui-modal {
+    @apply w-full max-w-lg
+           rounded-2xl bg-white
+           border border-slate-100
+           shadow-xl;
+  }
+
+  .ui-modal__header {
+    @apply px-5 py-4 border-b border-slate-100
+           flex items-start justify-between gap-4;
+  }
+
+  .ui-modal__title {
+    @apply text-base lg:text-lg font-semibold text-slate-900;
+  }
+
+  .ui-modal__body {
+    @apply p-5;
+  }
+
+  .ui-modal__footer {
+    @apply px-5 py-4 border-t border-slate-100
+           flex justify-end gap-2;
+  }
+}
+
+   /* PRINT (STRUK / RECEIPT) */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+}

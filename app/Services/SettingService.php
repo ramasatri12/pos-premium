@@ -10,15 +10,16 @@ class SettingService
 
     public function all()
     {
-        return Cache::remember('app_settings', function () {
+        return Cache::remember('app_settings', now()->addDay(), function () {
             return Setting::pluck('value', 'key');
         });
     }
 
+
     public function get($key, $default = null)
     {
         $settings = $this->all();
-        return $settings[$key] ?? $default;
+        return collect($settings)->get($key, $default);
     }
 
     public function update(array $data)

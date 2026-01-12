@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
+use App\Models\ProductVariant;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class ReportService
 {
@@ -66,4 +68,58 @@ class ReportService
         ->limit($limit)
         ->get();
     }
+
+    public function getStockAnalysis($days = 30)
+    {
+        $cacheKey = "stock_analysis_" . $days;
+
+        return Cache::remember($cacheKey,  60 * 60 * 6, function () use ($days) {
+            $valuation = ProductVariant::query()
+            ->selectRaw('
+                SUM(stock * cost_price) as total_asset_value,
+                SUM(stock * price) as potential_revenue,
+                SUM(stock) as total_items
+            ')->first();
+
+            $startDate = Carbon::now()->subDays($days);
+
+            $slowMovingItems = ProductVariant::query()->select([
+                'product_variants.id',
+                'product_variants.product_id',
+                'product_variants.name',
+                'product_variants.sku',
+                'product_variants.stock',
+                'product_variants.cost_price',
+                'product_variants.price',
+            ])->with('product')
+            ->leftJoin('transaction_details', 'product_variants.id', '=', 'transaction_details.product_variant_id')
+            ->leftJoin('transactions', function($join) use ($startDate) {
+                    $join->on('transaction_details.transaction_id', '=', 'transactions.id')
+                         ->where('transactions.status', 'paid')
+                         ->where('transactions.created_at', '>=', $startDate);
+            })->groupBy([
+                'product_variants.id',
+                'product_variants.product_id',
+                'product_variants.name',
+                'product_variants.sku',
+                'product_variants.stock',
+                'product_variants.cost_price',
+                'product_variants.price'
+            ])->selectRaw('COALESCE(SUM(transaction_details.qty), 0) as sold_qty')
+            ->orderBy('sold_qty', 'asc')
+            ->orderBy('product_variants.stock', 'desc')
+            
+            ->limit(50)
+            ->get();
+
+            return [
+                'valuation' => $valuation,
+                'slow_moving' => $slowMovingItems,
+            ];
+        });
+
+
+    }
+
+
 }

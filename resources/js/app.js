@@ -9,6 +9,8 @@ import adjustmentForm from './modules/adjustment-form';
 import posSystem from './modules/pos-system';
 import transactionHistory from './modules/transaction-history';
 import userForm from './modules/user-form';
+import dashboardChart from './modules/dashboard-chart';
+
 
 window.Alpine = Alpine;
 
@@ -19,6 +21,7 @@ Alpine.data('adjustmentForm', adjustmentForm);
 Alpine.data('posSystem', posSystem);
 Alpine.data('transactionHistory', transactionHistory);
 Alpine.data('userForm', userForm);
+Alpine.data('dashboardChart', dashboardChart);
 
 
 Alpine.start();

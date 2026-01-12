@@ -20,6 +20,7 @@ class DashboardController extends Controller
             'todayStats' => $this->dashboardService->getTodayStats(),
             'lowStocks' => $this->dashboardService->getLowStockItems(),
             'recentTransactions' => $this->dashboardService->getRecentTransactions(),
+            'chartData' => $this->dashboardService->getWeeklyChartData(),
         ];
 
         return view('dashboard.index', $data);

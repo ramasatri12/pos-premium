@@ -41,6 +41,20 @@
 
         </div>
 
+        {{-- ROW 1.5: CHART SECTION --}}
+        <div class="ui-card">
+            <div class="ui-card__header">
+                <h3 class="ui-card__title">Tren Omzet (7 Hari Terakhir)</h3>
+            </div>
+            <div class="ui-card__body">
+                {{-- Panggil Module dashboardChart dan pass data dari controller --}}
+                <div x-data="dashboardChart(@js($chartData))" class="w-full h-80">
+                    {{-- Target Render Chart --}}
+                    <div x-ref="chartEl"></div>
+                </div>
+            </div>
+        </div>
+
         {{-- ROW 2: TABLES --}}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
@@ -119,3 +133,4 @@
         </div>
     </div>
 </x-layouts.app>
+

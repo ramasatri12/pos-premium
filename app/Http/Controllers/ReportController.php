@@ -20,17 +20,14 @@ class ReportController extends Controller
 
     public function index()
     {
-        // Halaman Hub (Menu Pilihan Laporan)
         return view('reports.index');
     }
 
     public function sales(Request $request)
     {
-        // Default tanggal: Awal bulan ini s/d Hari ini
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate   = $request->input('end_date', Carbon::now()->format('Y-m-d'));
 
-        // Panggil Logic Service
         $data = $this->reportService->getSalesReport($startDate, $endDate);
 
         return view('reports.sales', [
@@ -59,5 +56,18 @@ class ReportController extends Controller
         $filename = 'Laporan-Penjualan-' . $startDate . '-sd-' . $endDate . '.xlsx';
 
         return Excel::download(new SalesExport($startDate, $endDate), $filename);
+    }
+
+    public function stockAnalysis(Request $request)
+    {
+        $days = (int) $request->input('days', 30);
+        
+        $data = $this->reportService->getStockAnalysis($days);
+
+        return view('reports.stock-analysis', [
+            'valuation'  => $data['valuation'],
+            'slowMoving' => $data['slow_moving'],
+            'days'       => $days
+        ]);
     }
 }

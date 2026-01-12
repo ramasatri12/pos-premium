@@ -34,19 +34,21 @@
         </a>
 
         {{-- Card 3: Stok Menipis (Opsional / Future) --}}
-        <div class="ui-card opacity-75 grayscale cursor-not-allowed">
+        <a href="{{ route('reports.stock-analysis') }}" class="ui-card hover:ring-2 hover:ring-rose-400 transition cursor-pointer group">
             <div class="p-6 flex flex-col items-center text-center space-y-4">
-                <div class="p-4 bg-rose-50 rounded-full">
+                <div class="p-4 bg-rose-50 rounded-full group-hover:bg-rose-100 transition">
+                    {{-- Ikon Chart Pie / Analytics --}}
                     <svg class="w-8 h-8 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
                     </svg>
                 </div>
                 <div>
-                    <h3 class="font-bold text-slate-800 text-lg">Analisa Stok (Segera)</h3>
-                    <p class="text-sm text-slate-500 mt-1">Prediksi kapan stok akan habis berdasarkan tren penjualan.</p>
+                    <h3 class="font-bold text-slate-800 text-lg">Valuasi & Slow Moving</h3>
+                    <p class="text-sm text-slate-500 mt-1">Cek nilai aset gudang dan barang yang sulit terjual (Dead Stock).</p>
                 </div>
             </div>
-        </div>
+        </a>
 
     </div>
 </x-layouts.app>

@@ -104,5 +104,7 @@ Route::middleware('auth')->group(function () {
         
         // 4. Export Excel (Nanti)
         Route::get('/sales/export', [ReportController::class, 'exportSales'])->name('sales.export');
+
+        Route::get('/stock-analysis', [ReportController::class, 'stockAnalysis'])->name('stock-analysis');
     });
 });

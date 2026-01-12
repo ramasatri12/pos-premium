@@ -53,7 +53,7 @@ class PosController extends Controller
             'items' => 'required|array|min:1',
             'items.*.variant_id' => 'required|exists:product_variants,id',
             'items.*.qty' => 'required|numeric|min:1',
-            'pay_amount' => 'required|numeric',
+            'cash_amount' => 'required|numeric',
             'payment_method' => 'required|in:cash,qris,transfer',
         ]);
 

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>DealsFroge POS</title>
+    <title>{{ config('app.title') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
@@ -55,7 +55,7 @@
                     </button>
 
                     <div class="leading-tight">
-                        <div class="text-sm text-slate-500">DealsFroge POS</div>
+                        <div class="text-sm text-slate-500">{{ config('app.title') }}</div>
                         <h1 class="text-base lg:text-lg font-semibold text-slate-900">
                             {{ $title ?? 'Dashboard' }}
                         </h1>

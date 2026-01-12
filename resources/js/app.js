@@ -7,6 +7,8 @@ import categoryForm from './modules/category-form';
 import productForm from './modules/product-form';
 import adjustmentForm from './modules/adjustment-form';
 import posSystem from './modules/pos-system';
+import transactionHistory from './modules/transaction-history';
+import userForm from './modules/user-form';
 
 window.Alpine = Alpine;
 
@@ -15,5 +17,8 @@ Alpine.data('categoryForm', categoryForm);
 Alpine.data('productForm', productForm);
 Alpine.data('adjustmentForm', adjustmentForm);
 Alpine.data('posSystem', posSystem);
+Alpine.data('transactionHistory', transactionHistory);
+Alpine.data('userForm', userForm);
+
 
 Alpine.start();

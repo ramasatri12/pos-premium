@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DealsFroge POS - Setup Check</title>
+    <title>{{ config('app.title') }} - Setup Check</title>
     
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -28,7 +28,7 @@
         </div>
 
         <div class="mt-6 text-xs text-gray-400">
-            DealsFroge POS v1.0
+            {{ config('app.title') }} v1.0
         </div>
     </div>
 

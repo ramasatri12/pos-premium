@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Transaction;
 use App\Models\ProductVariant;
 use App\Models\StockMutation;
-use App\Enums\MutationType; // Pastikan Enum ini ada/sesuai
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use Exception;
 
 class TransactionService
@@ -15,88 +15,149 @@ class TransactionService
     {
         return DB::transaction(function () use ($userData, $payload) {
             
-            // 1. Hitung Ulang Total (Validasi Server Side)
-            // Jangan percaya 100% data total dari frontend
+            $timestamp = Carbon::now();
+            
+            $items = collect($payload['items'])->sortBy('variant_id');
+            $variantIds = $items->pluck('variant_id')->unique()->toArray();
+
+            // 2. LOCKING & FETCHING
+            $variants = ProductVariant::with('product')
+                ->whereIn('id', $variantIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             $calculatedTotal = 0;
-            $itemsToInsert = [];
+            $detailsToInsert = [];
+            $mutationsToInsert = [];
 
-            foreach ($payload['items'] as $item) {
-                // Lock row variant biar gak ada race condition (rebutan stok)
-                $variant = ProductVariant::lockForUpdate()->find($item['variant_id']);
+            foreach ($items as $item) {
+                $variantId = $item['variant_id'];
+                $qtyRequest = $item['qty'];
 
-                if (!$variant) {
-                    throw new Exception("Produk {$item['name']} tidak ditemukan.");
+                if (!$variants->has($variantId)) {
+                    throw new Exception("Produk dengan ID {$variantId} tidak ditemukan (mungkin sudah dihapus).");
                 }
 
-                if ($variant->stock < $item['qty']) {
-                    throw new Exception("Stok {$item['name']} tidak cukup. Sisa: {$variant->stock}");
+                $variant = $variants[$variantId];
+
+                if ($variant->stock < $qtyRequest) {
+                    throw new Exception("Stok {$variant->product->name} tidak mencukupi. Sisa: {$variant->stock}");
                 }
 
-                // Hitung subtotal per item
-                $price = $variant->price; // Pakai harga DB, bukan harga kiriman frontend (Anti hack)
-                $subtotal = $price * $item['qty'];
+                $price = $variant->price; 
+                $subtotal = $price * $qtyRequest;
                 $calculatedTotal += $subtotal;
 
-                // Kurangi Stok
-                $variant->stock -= $item['qty'];
-                $variant->save();
+                $productFullName = $variant->product->name;
+                if (!empty($variant->name) && $variant->name !== 'Default') {
+                    $productFullName .= ' - ' . $variant->name;
+                }
 
-                // Catat Mutasi Stok (Log History)
-                // Anggap kita punya MutationType::SALE atau pakai 'out'
-                StockMutation::create([
+                $detailsToInsert[] = [
                     'product_variant_id' => $variant->id,
-                    'user_id' => $userData->id,
-                    'type' => 'out', // Sesuaikan dengan Enum MutationType kamu
-                    'amount' => $item['qty'],
-                    'current_stock' => $variant->stock,
-                    'note' => 'Penjualan POS',
-                    // Nanti di-update reference_id nya setelah transaction header jadi
-                ]);
+                    'product_name'       => $productFullName,
+                    'product_sku'        => $variant->sku,
+                    'cost_price'         => $variant->cost_price,
+                    'price'              => $price,
+                    'qty'                => $qtyRequest,
+                    'subtotal'           => $subtotal,
+                    'created_at'         => $timestamp,
+                    'updated_at'         => $timestamp,
+                ];
 
-                // Siapkan data detail
-                $itemsToInsert[] = [
+                $variant->stock -= $qtyRequest;
+            }
+
+            $transaction = Transaction::create([
+                'user_id'          => $userData->id,
+                'customer_id'      => $payload['customer_id'] ?? null,
+                'total_amount'     => $calculatedTotal,
+                'tax_amount'       => 0,
+                'discount_amount'  => 0, 
+                'grand_total'      => $calculatedTotal, 
+                'cash_amount'      => $payload['cash_amount'],
+                'change_amount'    => $payload['cash_amount'] - $calculatedTotal,
+                'payment_method'   => $payload['payment_method'],
+                'status'           => 'paid', 
+                'note'             => $payload['note'] ?? null,
+                'transaction_date' => $timestamp,
+            ]);
+
+            foreach ($variants as $variant) {
+                $variant->save(); 
+
+                $totalQtySold = $items->where('variant_id', $variant->id)->sum('qty');
+
+                $mutationsToInsert[] = [
                     'product_variant_id' => $variant->id,
-                    
-                    'product_name' => $item['name'] . ($item['variant_name'] ? ' (' . $item['variant_name'] . ')' : ''),
-                    
-                    'product_sku' => $variant->sku, 
-                    
-                    'cost_price' => $variant->cost_price, 
-                    'price' => $price, 
-                    'qty' => $item['qty'],
-                    'subtotal' => $subtotal,
+                    'user_id'            => $userData->id,
+                    'type'               => 'out', 
+                    'amount'             => $totalQtySold,
+                    'current_stock'      => $variant->stock,
+                    'note'               => 'Penjualan POS',
+                    'reference_id'       => $transaction->invoice_no,
+                    'created_at'         => $timestamp,
+                    'updated_at'         => $timestamp,
                 ];
             }
 
-            // 2. Simpan Header Transaksi
-            $transaction = Transaction::create([
-                'user_id' => $userData->id,
-                'customer_id' => $payload['customer_id'] ?? null,
-                'total_amount' => $calculatedTotal,
-                'tax_amount' => 0, // Nanti dikembangkan
-                'discount_amount' => 0, // Nanti dikembangkan
-                'grand_total' => $calculatedTotal, // Bisa dikurang diskon nanti
-                'pay_amount' => $payload['pay_amount'],
-                'change_amount' => $payload['pay_amount'] - $calculatedTotal,
-                'payment_method' => $payload['payment_method'],
-                'status' => 'paid', // Karena POS, asumsi lunas
-                'note' => $payload['note'] ?? null,
-                'transaction_date' => now(),
-            ]);
+            foreach ($detailsToInsert as &$detail) {
+                $detail['transaction_id'] = $transaction->id;
+            }
 
-            // 3. Simpan Detail Items
-            // Kita pakai createMany biar rapi
-            $transaction->details()->createMany($itemsToInsert);
-
-            // Update reference ID di mutasi stok tadi (biar tau mutasi ini gara2 invoice mana)
-            // Ini opsional kalau mau detail banget, tapi bagus buat tracking.
-            StockMutation::where('created_at', '>=', now()->subSeconds(5))
-                ->where('user_id', $userData->id)
-                ->where('note', 'Penjualan POS')
-                ->whereNull('reference_id')
-                ->update(['reference_id' => $transaction->invoice_no]);
+            DB::table('transaction_details')->insert($detailsToInsert);
+            DB::table('stock_mutations')->insert($mutationsToInsert);
 
             return $transaction;
         });
+    }
+
+    
+    private function generateInvoiceNumber()
+    {
+        $prefix = 'INV/' . date('Ymd') . '/';
+        
+        $lastTrx = Transaction::where('invoice_no', 'like', $prefix . '%')
+            ->orderBy('id', 'desc')
+            ->first();
+
+        if (!$lastTrx) {
+            return $prefix . '0001';
+        }
+
+        $lastNumber = (int) substr($lastTrx->invoice_no, -4);
+        return $prefix . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function getHistory(array $params)
+    {
+        $query = Transaction::with(['user']);
+        if (!empty($params['search'])) {
+            $search = $params['search'];
+            $query->where(function($q) use ($search) {
+                $q->where('invoice_no', 'like', "%{$search}%")
+                  ->orWhereHas('user', function($c) use ($search) {
+                      $c->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        $sortField = $params['sort_field'] ?? 'created_at';
+        $sortDirection = $params['sort_direction'] ?? 'desc';
+        $allowedSorts = ['invoice_no', 'created_at', 'grand_total', 'status'];
+        
+        if (in_array($sortField, $allowedSorts)) {
+            $query->orderBy($sortField, $sortDirection);
+        } else {
+            $query->latest();
+        }
+
+        return $query->simplePaginate($params['limit'] ?? 10);
+    }
+
+    public function getDetail($id)
+    {
+        return Transaction::with(['details', 'user'])->findOrFail($id);
     }
 }

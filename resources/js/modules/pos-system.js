@@ -1,5 +1,4 @@
 export default () => ({
-    // --- STATE UTAMA ---
     search: '',
     categoryId: '',
     products: [],
@@ -7,15 +6,13 @@ export default () => ({
     isLoading: false,
     currentTime: '',
 
-    // --- STATE MODAL VARIAN ---
     modalVariantOpen: false,
     tempProduct: null,
     selectedVariantId: null,
 
-    // --- STATE PEMBAYARAN (INI YANG KURANG/BELUM JALAN) ---
     modalPaymentOpen: false,
     paymentMethod: 'cash',
-    payAmount: 0,
+    cashAmount: 0,
     note: '',
     isProcessing: false,
 
@@ -60,7 +57,6 @@ export default () => ({
             });
     },
 
-    // --- LOGIC CART & VARIAN ---
 
     handleClickProduct(product) {
         if (product.has_variant && product.raw_variants.length > 0) {
@@ -154,18 +150,13 @@ export default () => ({
         }
     },
 
-    // --- LOGIC PEMBAYARAN (FIXED) ---
-
-    // GANTI YANG LAMA DENGAN INI
     processPayment() {
         if(this.cart.length === 0) return;
         
-        // Reset Form
         this.paymentMethod = 'cash';
-        this.payAmount = 0; 
+        this.cashAmount = 0; 
         this.note = '';
         
-        // Buka Modal (Ubah variabel state langsung)
         this.modalPaymentOpen = true; 
     },
 
@@ -175,7 +166,7 @@ export default () => ({
 
     calculateChange() {
         if (this.paymentMethod !== 'cash') return 0;
-        return this.payAmount - this.grandTotal;
+        return this.cashAmount - this.grandTotal;
     },
 
     submitTransaction() {
@@ -185,7 +176,7 @@ export default () => ({
         }
 
         if (this.paymentMethod !== 'cash') {
-            this.payAmount = this.grandTotal;
+            this.cashAmount = this.grandTotal;
         }
 
         this.isProcessing = true;
@@ -193,7 +184,7 @@ export default () => ({
         const payload = {
             items: this.cart,
             total_amount: this.subtotal,
-            pay_amount: this.payAmount,
+            cash_amount: this.cashAmount,
             payment_method: this.paymentMethod,
             note: this.note,
             customer_id: null 
@@ -235,8 +226,6 @@ export default () => ({
             this.isProcessing = false;
         });
     },
-
-    // --- HELPERS ---
 
     get subtotal() {
         return this.cart.reduce((total, item) => total + (item.price * item.qty), 0);

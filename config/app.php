@@ -14,7 +14,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'Laravel'),
-
+    'title' => env('APP_TITLE', 'TOKOKU'),
     /*
     |--------------------------------------------------------------------------
     | Application Environment

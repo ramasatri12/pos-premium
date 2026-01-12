@@ -1,10 +1,9 @@
 export default (initialInput) => ({
-    // Hybrid Config: Support String (Kategori) dan Object (Produk)
     config: typeof initialInput === 'string' 
         ? { url: initialInput, columns: [] } 
         : initialInput,
 
-    items: [], // Kita pakai 'items' untuk KEDUANYA
+    items: [],
     nextPageUrl: null, 
     hasMorePages: false,
     

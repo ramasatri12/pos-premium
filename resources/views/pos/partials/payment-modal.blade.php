@@ -65,7 +65,7 @@
                     <label class="ui-label mb-1 block">Uang Diterima</label>
                     <input 
                         type="number" 
-                        x-model="payAmount" 
+                        x-model="cashAmount" 
                         class="w-full text-2xl font-bold text-right rounded-xl border-slate-200 py-3 focus:ring-teal-200 focus:border-teal-400"
                         placeholder="0"
                     >
@@ -73,17 +73,17 @@
 
                 {{-- Quick Buttons (Cash Only) --}}
                 <div x-show="paymentMethod === 'cash'" class="grid grid-cols-2 gap-2">
-                    <button @click="payAmount = grandTotal" class="py-2 px-3 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition text-left">
+                    <button @click="cashAmount = grandTotal" class="py-2 px-3 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition text-left">
                         Uang Pas
                     </button>
-                    <button @click="payAmount = 50000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                    <button @click="cashAmount = 50000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
                         Rp 50.000
                     </button>
-                    <button @click="payAmount = 100000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                    <button @click="cashAmount = 100000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
                         Rp 100.000
                     </button>
                      {{-- Suggest Next Amount (Misal total 18rb, suggest 20rb) --}}
-                    <button @click="payAmount = Math.ceil(grandTotal / 10000) * 10000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
+                    <button @click="cashAmount = Math.ceil(grandTotal / 10000) * 10000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
                         <span x-text="'Rp ' + (Math.ceil(grandTotal / 10000) * 10000).toLocaleString('id-ID')"></span>
                     </button>
                 </div>

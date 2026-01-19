@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Struk #{{ $transaction->invoice_no }}</title>
+    <title>Struk-{{ str_replace(['/', '\\'], '-', $transaction->invoice_no) }}</title>
     <style>
         /* Reset CSS buat Print */
         * {
@@ -50,7 +50,7 @@
         }
     </style>
 </head>
-<body onload="window.print()"> {{-- Auto Print pas loading selesai --}}
+<body> {{-- Auto Print pas loading selesai --}}
 
     {{-- HEADER --}}
     <div class="text-center">

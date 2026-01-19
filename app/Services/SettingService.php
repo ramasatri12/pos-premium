@@ -7,14 +7,12 @@ use Illuminate\Support\Facades\Cache;
 
 class SettingService
 {
-
     public function all()
     {
         return Cache::remember('app_settings', now()->addDay(), function () {
             return Setting::pluck('value', 'key');
         });
     }
-
 
     public function get($key, $default = null)
     {
@@ -34,5 +32,4 @@ class SettingService
         Cache::forget('app_settings');
     }
     
-
 }

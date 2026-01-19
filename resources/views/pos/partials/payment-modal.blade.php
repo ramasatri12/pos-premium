@@ -63,34 +63,57 @@
                 {{-- Input Amount --}}
                 <div x-show="paymentMethod === 'cash'">
                     <label class="ui-label mb-1 block">Uang Diterima</label>
-                    <input 
-                        type="number" 
-                        x-model="cashAmount" 
-                        class="w-full text-2xl font-bold text-right rounded-xl border-slate-200 py-3 focus:ring-teal-200 focus:border-teal-400"
-                        placeholder="0"
-                    >
+                    <div class="relative">
+                        <span class="absolute left-4 top-3.5 text-slate-400 font-bold">Rp</span>
+                        <input 
+                            type="number" 
+                            x-model="cashAmount" 
+                            class="w-full text-2xl font-bold text-right pl-12 pr-4 rounded-xl border-slate-200 py-3 focus:ring-teal-200 focus:border-teal-400"
+                            placeholder="0"
+                            min="0"
+                        >
+                    </div>
+                    <div class="text-right text-xs text-slate-400 mt-1 font-medium" x-show="cashAmount > 0">
+                        Terbaca: <span x-text="formatRupiah(cashAmount)" class="text-teal-600"></span>
+                    </div>
                 </div>
 
                 {{-- Quick Buttons (Cash Only) --}}
                 <div x-show="paymentMethod === 'cash'" class="grid grid-cols-2 gap-2">
-                    <button @click="cashAmount = grandTotal" class="py-2 px-3 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition text-left">
-                        Uang Pas
+                    
+                    {{-- Tombol Uang Pas --}}
+                    <button @click="cashAmount = grandTotal" class="py-2 px-3 rounded-lg bg-emerald-100 text-emerald-700 text-sm font-medium hover:bg-emerald-200 transition text-left flex justify-between items-center">
+                        <span>Uang Pas</span>
+                        <span class="opacity-70 text-xs" x-text="formatRupiah(grandTotal)"></span>
                     </button>
+
+                    {{-- Tombol Pecahan 50rb --}}
                     <button @click="cashAmount = 50000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
-                        Rp 50.000
+                        <span x-text="formatRupiah(50000)"></span>
                     </button>
+
+                    {{-- Tombol Pecahan 100rb --}}
                     <button @click="cashAmount = 100000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
-                        Rp 100.000
+                        <span x-text="formatRupiah(100000)"></span>
                     </button>
-                     {{-- Suggest Next Amount (Misal total 18rb, suggest 20rb) --}}
-                    <button @click="cashAmount = Math.ceil(grandTotal / 10000) * 10000" class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left">
-                        <span x-text="'Rp ' + (Math.ceil(grandTotal / 10000) * 10000).toLocaleString('id-ID')"></span>
+
+                     {{-- Suggest Next Amount (Smart Rounding) --}}
+                    <button 
+                        @click="cashAmount = Math.ceil(grandTotal / 10000) * 10000" 
+                        x-show="grandTotal % 10000 !== 0" 
+                        class="py-2 px-3 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition text-left"
+                    >
+                        <span x-text="formatRupiah(Math.ceil(grandTotal / 10000) * 10000)"></span>
                     </button>
                 </div>
 
                 {{-- Non-Cash Message --}}
-                <div x-show="paymentMethod !== 'cash'" class="bg-blue-50 p-4 rounded-xl text-blue-700 text-sm">
-                    Pastikan pembayaran sudah diterima sebelum memproses transaksi.
+                <div x-show="paymentMethod !== 'cash'" class="bg-blue-50 p-4 rounded-xl text-blue-700 text-sm flex items-start gap-3">
+                    <svg class="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <div>
+                        <div class="font-bold">Menunggu Pembayaran</div>
+                        <div class="text-blue-600/80 mt-1">Pastikan dana sudah masuk via QRIS/Transfer sebelum memproses.</div>
+                    </div>
                 </div>
 
                 {{-- Kembalian --}}
@@ -100,6 +123,8 @@
                 </div>
 
             </div>
+
+
         </div>
 
         <div class="ui-modal__footer">

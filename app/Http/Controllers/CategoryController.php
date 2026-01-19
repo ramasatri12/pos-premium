@@ -65,7 +65,7 @@ class CategoryController extends Controller
         return response()->json($category);
     }
 
-    public function update(UpdateCategoryRequest $request, Category $category)
+    public function update(StoreCategoryRequest $request, Category $category)
     {
         try {
             $this->categoryService->update($category, $request->validated());

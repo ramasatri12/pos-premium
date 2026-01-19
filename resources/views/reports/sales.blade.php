@@ -1,17 +1,17 @@
 <x-layouts.app>
     <x-slot:title>Laporan Penjualan</x-slot>
 
-    <div class="space-y-6">
+    {{-- 1. WRAPPER UTAMA: Tambahkan x-data="transactionHistory" --}}
+    {{-- Ini penting biar tombol Detail bisa manggil fungsi openDetail() --}}
+    <div x-data="transactionHistory" class="space-y-6">
 
-        {{-- 1. HEADER & FILTER --}}
+        {{-- HEADER & FILTER --}}
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            {{-- Back Button --}}
             <a href="{{ route('reports.index') }}" class="flex items-center text-slate-500 hover:text-slate-700 transition">
                 <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 Kembali ke Menu
             </a>
 
-            {{-- Filter Form (GET request) --}}
             <form action="{{ route('reports.sales') }}" method="GET" class="flex flex-wrap items-end gap-2 bg-white p-3 rounded-xl shadow-sm border border-slate-100">
                 <div>
                     <label class="block text-xs text-slate-400 mb-1">Dari Tanggal</label>
@@ -29,7 +29,7 @@
             </form>
         </div>
 
-        {{-- 2. SUMMARY CARDS --}}
+        {{-- SUMMARY CARDS --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="ui-card bg-gradient-to-br from-teal-500 to-teal-600 text-white border-none">
                 <div class="p-6">
@@ -61,11 +61,10 @@
             </div>
         </div>
 
-        {{-- 3. DETAIL TABLE --}}
+        {{-- DETAIL TABLE --}}
         <div class="ui-card">
             <div class="p-4 border-b border-slate-100 flex justify-between items-center">
                 <h3 class="font-bold text-slate-800">Rincian Transaksi</h3>
-                {{-- Tombol Export (Placeholder dulu) --}}
                 <a href="{{ route('reports.sales.export', request()->all()) }}" 
                 class="text-sm text-teal-600 font-medium hover:underline flex items-center gap-1">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
@@ -104,9 +103,14 @@
                                 Rp {{ number_format($trx->grand_total, 0, ',', '.') }}
                             </td>
                             <td class="text-right">
-                                <a href="{{ route('transactions.show', $trx->id) }}" class="text-teal-600 hover:text-teal-800 text-sm font-medium">
+                                {{-- 2. GANTI TOMBOL JADI JS CALL --}}
+                                <button 
+                                    type="button"
+                                    @click="openDetailModal({{ $trx->id }})" 
+                                    class="text-teal-600 hover:text-teal-800 text-sm font-medium transition cursor-pointer"
+                                >
                                     Detail
-                                </a>
+                                </button>
                             </td>
                         </tr>
                         @empty
@@ -120,6 +124,8 @@
                 </table>
             </div>
         </div>
+
+        @include('transactions.partials.detail-modal')
 
     </div>
 </x-layouts.app>

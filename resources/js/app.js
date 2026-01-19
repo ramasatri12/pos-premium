@@ -10,6 +10,7 @@ import posSystem from './modules/pos-system';
 import transactionHistory from './modules/transaction-history';
 import userForm from './modules/user-form';
 import dashboardChart from './modules/dashboard-chart';
+import notif from './modules/notification';
 
 
 window.Alpine = Alpine;
@@ -22,6 +23,7 @@ Alpine.data('posSystem', posSystem);
 Alpine.data('transactionHistory', transactionHistory);
 Alpine.data('userForm', userForm);
 Alpine.data('dashboardChart', dashboardChart);
+Alpine.store('notif', notif);
 
 
 Alpine.start();

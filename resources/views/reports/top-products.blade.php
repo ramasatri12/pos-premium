@@ -56,8 +56,8 @@
                                         {{ $item->product_name }}
                                     </span>
                                     <span class="text-xs text-slate-500">
-                                        {{-- Ambil nama varian dari relasi. Jika null (terhapus permanen), tampilkan '-' --}}
-                                        Varian: {{ $item->productVariant->name ?? '-' }}
+                                        
+                                        Varian: {{ $item->variant->name ?? '-' }}
                                     </span>
                                 </div>
                             </td>

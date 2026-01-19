@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\ProductVariant;
 use App\Models\StockMutation;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Collection;
 use Carbon\Carbon;
 use Exception;
 
@@ -14,13 +16,15 @@ class TransactionService
     public function createTransaction($userData, array $payload)
     {
         return DB::transaction(function () use ($userData, $payload) {
-            
             $timestamp = Carbon::now();
             
-            $items = collect($payload['items'])->sortBy('variant_id');
-            $variantIds = $items->pluck('variant_id')->unique()->toArray();
+            $items = collect($payload['items']);
+            $groupedItems = $items->groupBy('variant_id')->map(function ($row) {
+                return $row->sum('qty');
+            });
 
-            // 2. LOCKING & FETCHING
+            $variantIds = $groupedItems->keys()->toArray();
+
             $variants = ProductVariant::with('product')
                 ->whereIn('id', $variantIds)
                 ->lockForUpdate()
@@ -31,28 +35,23 @@ class TransactionService
             $detailsToInsert = [];
             $mutationsToInsert = [];
 
-            foreach ($items as $item) {
-                $variantId = $item['variant_id'];
-                $qtyRequest = $item['qty'];
-
+            foreach ($groupedItems as $variantId => $qtyRequest) {
                 if (!$variants->has($variantId)) {
-                    throw new Exception("Produk dengan ID {$variantId} tidak ditemukan (mungkin sudah dihapus).");
+                    throw new Exception("Produk ID {$variantId} tidak ditemukan.");
                 }
 
                 $variant = $variants[$variantId];
 
                 if ($variant->stock < $qtyRequest) {
-                    throw new Exception("Stok {$variant->product->name} tidak mencukupi. Sisa: {$variant->stock}");
+                    throw new Exception("Stok {$variant->product->name} kurang. Sisa: {$variant->stock}, Minta: {$qtyRequest}");
                 }
 
                 $price = $variant->price; 
                 $subtotal = $price * $qtyRequest;
                 $calculatedTotal += $subtotal;
 
-                $productFullName = $variant->product->name;
-                if (!empty($variant->name) && $variant->name !== 'Default') {
-                    $productFullName .= ' - ' . $variant->name;
-                }
+                $productFullName = $variant->product->name . 
+                    (($variant->name && $variant->name !== 'Default') ? ' - ' . $variant->name : '');
 
                 $detailsToInsert[] = [
                     'product_variant_id' => $variant->id,
@@ -66,73 +65,80 @@ class TransactionService
                     'updated_at'         => $timestamp,
                 ];
 
-                $variant->stock -= $qtyRequest;
-            }
-
-            $transaction = Transaction::create([
-                'user_id'          => $userData->id,
-                'customer_id'      => $payload['customer_id'] ?? null,
-                'total_amount'     => $calculatedTotal,
-                'tax_amount'       => 0,
-                'discount_amount'  => 0, 
-                'grand_total'      => $calculatedTotal, 
-                'cash_amount'      => $payload['cash_amount'],
-                'change_amount'    => $payload['cash_amount'] - $calculatedTotal,
-                'payment_method'   => $payload['payment_method'],
-                'status'           => 'paid', 
-                'note'             => $payload['note'] ?? null,
-                'transaction_date' => $timestamp,
-            ]);
-
-            foreach ($variants as $variant) {
-                $variant->save(); 
-
-                $totalQtySold = $items->where('variant_id', $variant->id)->sum('qty');
-
                 $mutationsToInsert[] = [
                     'product_variant_id' => $variant->id,
                     'user_id'            => $userData->id,
                     'type'               => 'out', 
-                    'amount'             => $totalQtySold,
-                    'current_stock'      => $variant->stock,
+                    'amount'             => $qtyRequest,
+                    'current_stock'      => $variant->stock - $qtyRequest, 
                     'note'               => 'Penjualan POS',
-                    'reference_id'       => $transaction->invoice_no,
+                    // Reference ID (Invoice) nanti diisi setelah Transaction create
                     'created_at'         => $timestamp,
                     'updated_at'         => $timestamp,
                 ];
+
+                $variant->stock -= $qtyRequest;
             }
+
+            $transaction = Transaction::create([
+                'user_id'        => $userData->id,
+                'customer_id'    => $payload['customer_id'] ?? null,
+                'total_amount'   => $calculatedTotal,
+                'grand_total'    => $calculatedTotal, // Nanti dikurang diskon jika ada logic voucher
+                'cash_amount'    => $payload['cash_amount'],
+                'change_amount'  => $payload['cash_amount'] - $calculatedTotal,
+                'payment_method' => $payload['payment_method'],
+                'status'         => 'paid', 
+                'note'           => $payload['note'] ?? null,
+                'transaction_date' => $timestamp,
+            ]);
 
             foreach ($detailsToInsert as &$detail) {
                 $detail['transaction_id'] = $transaction->id;
             }
+            
+            foreach ($mutationsToInsert as &$mutation) {
+                $mutation['reference_id'] = $transaction->invoice_no;
+            }
 
             DB::table('transaction_details')->insert($detailsToInsert);
             DB::table('stock_mutations')->insert($mutationsToInsert);
+            
+            foreach ($variants as $variant) {
+                $variant->save(); 
+            }
 
             return $transaction;
         });
     }
 
-    
-    private function generateInvoiceNumber()
+    public function searchForPos(?string $keyword, ?string $categoryId, int $limit = 20): Collection
     {
-        $prefix = 'INV/' . date('Ymd') . '/';
-        
-        $lastTrx = Transaction::where('invoice_no', 'like', $prefix . '%')
-            ->orderBy('id', 'desc')
-            ->first();
+        $query = Product::query()
+                ->select('products.*')
+                ->with(['category', 'variants'])
+                ->leftJoin('product_variants', 'products.id', '=', 'product_variants.product_id')
+                ->where('products.is_active', true)
+                ->groupBy('products.id');
 
-        if (!$lastTrx) {
-            return $prefix . '0001';
+        if ($keyword) {
+            $query->where(function($q) use ($keyword) {
+                $q->where('products.name', 'like', "%{$keyword}%")
+                ->orWhere('product_variants.sku', 'like', "{$keyword}%")
+                ->orWhere('product_variants.barcode', '=', $keyword);
+            });
         }
 
-        $lastNumber = (int) substr($lastTrx->invoice_no, -4);
-        return $prefix . str_pad($lastNumber + 1, 4, '0', STR_PAD_LEFT);
-    }
+        if ($categoryId) {
+            $query->where('products.category_id', $categoryId);
+        }
 
+        return $query->latest('products.created_at')->limit($limit)->get();
+    }
+    
     public function getHistory(array $params)
     {
-        $query = Transaction::with(['user']);
+        $query = Transaction::with(['cashier']);
         if (!empty($params['search'])) {
             $search = $params['search'];
             $query->where(function($q) use ($search) {
@@ -158,6 +164,6 @@ class TransactionService
 
     public function getDetail($id)
     {
-        return Transaction::with(['details', 'user'])->findOrFail($id);
+        return Transaction::with(['details', 'cashier'])->findOrFail($id);
     }
 }

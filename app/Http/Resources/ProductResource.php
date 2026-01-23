@@ -20,6 +20,7 @@ class ProductResource extends JsonResource
             'name' => $this->name,
             'price' => (float) $minPrice, 
             'sku' => $mainSku, 
+            'category_id' => $this->category_id,
             'category_name' => $this->category->name,
             'image_url' => $this->image ? asset('storage/' . $this->image) : null,
             'has_variant' => $this->has_variant,

@@ -70,7 +70,6 @@ class ProductController extends Controller
             return redirect()->route('products.index')->with('success', 'Produk berhasil diperbarui!');
 
         } catch (\Exception $e) {
-            // Error handling
             if ($request->wantsJson()) {
                 return response()->json([
                     'status' => 'error',
@@ -98,7 +97,6 @@ class ProductController extends Controller
             return redirect()->route('products.index')->with('success', 'Produk berhasil disimpan!');
 
         } catch (\Exception $e) {
-            // Error handling
             if ($request->wantsJson()) {
                 return response()->json([
                     'status' => 'error',

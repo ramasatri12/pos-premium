@@ -12,29 +12,26 @@ export default () => ({
     },
     
     imageFile: null,
+    imagePreview: null,
     variants: [],
 
+    deleteId: null,
+    isDeleteModalOpen: false,
+
     init() {
-        // LISTENER FIX: Handle data dari Blade dengan benar
         window.addEventListener('open-product-modal', (event) => {
-            // Blade ngirim: { detail: row } (Edit) atau { detail: null } (Create)
-            // Alpine nerima di event.detail
-            
-            // Jadi item ada di event.detail.detail
             const payload = event.detail; 
             const item = (payload && payload.detail) ? payload.detail : null;
-            
             this.openModal(item);
         });
 
         this.$watch('form.has_variant', (value) => {
             if (!value) {
-                // Jika pindah ke simple, dan varian kosong/banyak, reset jadi 1
+                
                 if (this.variants.length !== 1) {
                     this.variants = [this.createEmptyVariant()];
                 }
-                // Hapus nama varian di row pertama biar bersih
-                this.variants[0].name = null;
+                this.variants[0].name = null; 
             } else {
                 if (this.variants.length === 0) {
                     this.addVariant();
@@ -43,21 +40,23 @@ export default () => ({
         });
     },
 
+    // MODAL ACTIONS
     openModal(item = null) {
         this.isOpen = true;
         this.imageFile = null;
-        if(document.getElementById('fileInput')) document.getElementById('fileInput').value = '';
+        this.imagePreview = null;
+        
+        const fileInput = document.getElementById('fileInput');
+        if(fileInput) fileInput.value = '';
 
         if (item) {
-            // MODE EDIT
             this.isEdit = true;
-            this.form.id = item.id; // <--- INI PENTING, HARUS KEISI
+            this.form.id = item.id;
             this.form.name = item.name;
-            this.form.category_id = item.category_id || item.category?.id; // Handle relation
+            this.form.category_id = item.category_id || item.category?.id;
             this.form.description = item.description;
             this.form.has_variant = !!item.has_variant;
-
-            // Load Variants dari Raw Data (Resource)
+            this.imagePreview = item.image_url || null;
             if (item.raw_variants && item.raw_variants.length > 0) {
                 this.variants = item.raw_variants.map(v => ({
                     id: v.id,
@@ -69,10 +68,10 @@ export default () => ({
                 }));
             } else {
                 this.variants = [this.createEmptyVariant()];
+                this.imagePreview = null;
             }
 
         } else {
-            // MODE CREATE
             this.isEdit = false;
             this.form.id = null;
             this.form.name = '';
@@ -87,6 +86,7 @@ export default () => ({
         this.isOpen = false;
     },
 
+    // VARIANT LOGIC
     createEmptyVariant() {
         return { id: null, name: '', sku: '', cost_price: 0, price: 0, stock: 0 };
     },
@@ -99,20 +99,26 @@ export default () => ({
         if (this.variants.length > 1) {
             this.variants.splice(index, 1);
         } else {
-            alert("Minimal harus ada satu baris harga.");
+            Alpine.store('notif').info("Minimal harus ada satu harga produk.");
         }
     },
 
+    // FILE HANDLING
     handleFileUpload(event) {
         const file = event.target.files[0];
-        if (file && file.size > 2 * 1024 * 1024) {
-            alert('Maksimal 2MB');
+        if (file && file.size > 2 * 1024 * 1024) { 
+            Alpine.store('notif').error('Ukuran file maksimal 2MB');
             event.target.value = '';
             return;
         }
         this.imageFile = file;
+
+        if (file) {
+            this.imagePreview = URL.createObjectURL(file);
+        }
     },
 
+    // SUBMIT LOGIC
     async submitForm() {
         this.isLoading = true;
 
@@ -125,7 +131,7 @@ export default () => ({
             formData.append('has_variant', this.form.has_variant ? '1' : '0');
 
             if (this.isEdit) {
-                formData.append('_method', 'PUT'); // METHOD SPOOFING
+                formData.append('_method', 'PUT'); 
             }
 
             if (this.imageFile) {
@@ -134,7 +140,10 @@ export default () => ({
 
             this.variants.forEach((variant, index) => {
                 if (variant.id) formData.append(`variants[${index}][id]`, variant.id);
-                if (this.form.has_variant) formData.append(`variants[${index}][name]`, variant.name);
+                
+                if (this.form.has_variant) {
+                    formData.append(`variants[${index}][name]`, variant.name);
+                }
                 
                 formData.append(`variants[${index}][sku]`, variant.sku || '');
                 formData.append(`variants[${index}][cost_price]`, variant.cost_price);
@@ -142,15 +151,12 @@ export default () => ({
                 formData.append(`variants[${index}][stock]`, variant.stock);
             });
 
-            // Pastikan URL valid
             const url = this.isEdit 
                 ? `/products/${this.form.id}` 
                 : `/products`;
 
-            console.log('Submitting to:', url); // Debugging
-
             const response = await fetch(url, {
-                method: 'POST', // Selalu POST karena _method: PUT
+                method: 'POST', 
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                     'Accept': 'application/json'
@@ -165,18 +171,56 @@ export default () => ({
                     const firstError = Object.values(data.errors)[0][0];
                     throw new Error(firstError);
                 }
-                throw new Error(data.message || 'Gagal menyimpan');
+                throw new Error(data.message || 'Gagal menyimpan data');
             }
 
-            alert(data.message || 'Berhasil!');
             this.closeModal();
-            this.$dispatch('refresh-datatable');
+            this.$dispatch('refresh-table'); 
+            Alpine.store('notif').success(data.message || 'Produk berhasil disimpan');
 
         } catch (error) {
             console.error(error);
-            alert(error.message);
+            Alpine.store('notif').error(error.message);
         } finally {
             this.isLoading = false;
+        }
+    },
+
+    confirmDelete(id) {
+        this.deleteId = id;
+        this.isDeleteModalOpen = true;
+    },
+
+    cancelDelete() {
+        this.deleteId = null;
+        this.isDeleteModalOpen = false;
+    },
+
+    async deleteItem() {
+        if (!this.deleteId) return;
+
+        try {
+            const response = await fetch(`/products/${this.deleteId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success || response.ok) {
+                this.$dispatch('refresh-table');
+                Alpine.store('notif').success('Produk berhasil dihapus');
+            } else {
+                throw new Error(data.message || 'Gagal menghapus produk');
+            }
+        } catch (error) {
+            Alpine.store('notif').error(error.message);
+        } finally {
+            this.isDeleteModalOpen = false;
+            this.deleteId = null;
         }
     }
 });

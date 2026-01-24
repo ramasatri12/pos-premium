@@ -1,20 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ======================================================
-   FONT
-====================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-/* ======================================================
-   GLOBAL COMPONENT SYSTEM
-====================================================== */
 @layer components {
 
-  /* =========================
-     CARD
-  ========================= */
   .ui-card {
     @apply bg-white border border-slate-100 rounded-2xl shadow-sm;
   }
@@ -35,9 +26,6 @@
     @apply p-5;
   }
 
-  /* =========================
-     TYPOGRAPHY
-  ========================= */
   .ui-h1 {
     @apply text-xl lg:text-2xl font-semibold text-slate-900 tracking-tight;
   }
@@ -66,9 +54,6 @@
     @apply text-2xl lg:text-3xl font-semibold text-slate-900 tracking-tight;
   }
 
-  /* =========================
-     BUTTON
-  ========================= */
   .ui-btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2
            text-sm font-medium transition-colors duration-150;
@@ -96,9 +81,6 @@
     @apply opacity-50 cursor-not-allowed;
   }
 
-  /* =========================
-     BADGE / STATUS
-  ========================= */
   .ui-badge {
     @apply inline-flex items-center rounded-full px-2.5 py-1
            text-xs font-medium border;
@@ -120,9 +102,6 @@
     @apply bg-teal-50 text-teal-700 border-teal-200;
   }
 
-  /* =========================
-     TABLE
-  ========================= */
   .ui-table-wrap {
     @apply overflow-x-auto rounded-2xl border border-slate-100 bg-white;
   }
@@ -150,16 +129,10 @@
     @apply border-b-0;
   }
 
-  /* =========================
-     EMPTY STATE
-  ========================= */
   .ui-empty {
     @apply text-center text-slate-500 py-10 text-sm;
   }
 
-  /* =========================
-     MODAL
-  ========================= */
   .ui-modal-backdrop {
     @apply fixed inset-0 z-50
            bg-slate-900/40 backdrop-blur-sm
@@ -192,7 +165,6 @@
   }
 }
 
-   /* PRINT (STRUK / RECEIPT) */
 @media print {
   .no-print {
     display: none !important;

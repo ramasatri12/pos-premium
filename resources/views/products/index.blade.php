@@ -15,7 +15,6 @@
                 ]
             })"
         >
-
             {{-- Toolbar --}}
             <div class="ui-card">
                 <div class="ui-card__body flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -101,7 +100,7 @@
                                         </button>
 
                                         <button
-                                            @click="deleteItem(row.id)"
+                                            @click="confirmDelete(row.id)"
                                             class="text-rose-600 hover:text-rose-800 font-medium"
                                         >
                                             Hapus
@@ -161,11 +160,9 @@
 
             </div>
         </div>
-
         {{-- Modals --}}
         @include('products.partials.form-modal')
         @include('products.partials.adjustment-modal')
-
+        <x-products.delete-modal />
     </div>
-
 </x-layouts.app>

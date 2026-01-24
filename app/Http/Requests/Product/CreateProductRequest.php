@@ -15,7 +15,6 @@ class CreateProductRequest extends FormRequest
 
     public function rules(): array
     {
-        // ... Rules standar yang tadi ...
         $rules = [
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
@@ -23,34 +22,28 @@ class CreateProductRequest extends FormRequest
             'image' => 'nullable|image|max:2048',
             'has_variant' => 'required|boolean',
             'variants' => 'required|array|min:1',
-            'variants.*.name' => 'nullable|string',
             
-            // Hapus rule 'min:0' disini biar gak double message,
-            // atau biarin aja buat basic check.
+            'variants.*.id' => 'nullable|string|exists:product_variants,id',
+            'variants.*.name' => 'nullable|string|max:100',
             'variants.*.price' => 'required|numeric|min:0',
             'variants.*.cost_price' => 'required|numeric|min:0',
             'variants.*.stock' => 'required|numeric|min:0',
+            
+            'variants.*.sku' => 'nullable|string|max:50|distinct', 
         ];
 
-        // Logic SKU Unik (Yang tadi kita buat)
-        if ($this->has('variants')) {
-            foreach ($this->variants as $index => $variant) {
-                $variantId = $variant['id'] ?? null;
-                $rules["variants.{$index}.sku"] = [
-                    'nullable',
-                    'string',
-                    'max:50',
-                    Rule::unique('product_variants', 'sku')
-                        ->ignore($variantId)
-                        ->whereNull('deleted_at')
-                ];
-            }
+        foreach ($this->input('variants', []) as $index => $variant) {
+            
+            $variantId = $variant['id'] ?? null;
+            
+            $rules["variants.{$index}.sku"][] = Rule::unique('product_variants', 'sku')
+                ->ignore($variantId)
+                ->whereNull('deleted_at'); 
         }
 
         return $rules;
     }
 
-    // --- LOGIC TAMBAHAN DISINI (Business Logic Validation) ---
     public function withValidator(Validator $validator)
     {
         $validator->after(function ($validator) {
@@ -60,25 +53,19 @@ class CreateProductRequest extends FormRequest
                 $cost = (float) ($variant['cost_price'] ?? 0);
                 $price = (float) ($variant['price'] ?? 0);
 
-                // CEK 1: Validasi Anti Boncos
                 if ($cost > $price) {
-                    // Kita tandain error field spesifik biar merah di form
                     $validator->errors()->add(
                         "variants.{$index}.cost_price", 
-                        "Modal tidak boleh lebih besar dari Harga Jual!"
+                        "Modal lebih besar dari Harga Jual! (Rugi dong)"
                     );
                 }
                 
-                // CEK 2: Peringatan Margin Tipis (Opsional, kalau mau premium banget)
-                // Misal: kalau untung < 100 perak, tolak.
-                
-                if (($price - $cost) < 100) {
+                if ($price > 0 && ($price - $cost) < 100) {
                      $validator->errors()->add(
                         "variants.{$index}.price", 
-                        "Margin terlalu tipis, naikkan harga jual!"
+                        "Margin terlalu tipis (min. Rp 100)"
                     );
                 }
-                
             }
         });
     }
@@ -86,7 +73,9 @@ class CreateProductRequest extends FormRequest
     public function messages()
     {
         return [
-            'variants.*.sku.unique' => 'SKU sudah terpakai.',
+            'variants.*.sku.unique' => 'SKU ini sudah dipakai produk lain.',
+            'variants.*.sku.distinct' => 'SKU tidak boleh kembar dalam satu form.',
+            'category_id.required' => 'Wajib pilih kategori.',
             'variants.*.price.required' => 'Harga jual wajib diisi.',
             'variants.*.cost_price.required' => 'Harga modal wajib diisi.',
         ];

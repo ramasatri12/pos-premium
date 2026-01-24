@@ -1,4 +1,5 @@
 export default () => ({
+    // STATE
     isModalOpen: false,
     isSaving: false,
     modalTitle: 'Tambah Kategori',
@@ -7,12 +8,21 @@ export default () => ({
         id: null,
         name: '',
     },
+    
+    // Import State
     isImportModalOpen: false,
     isImporting: false,
     importFile: null,
-    init () {
 
+    // Delete Confirmation State
+    deleteId: null,
+    isDeleteModalOpen: false,
+
+    // INITIALIZATION
+    init() {
     },
+
+    // MODAL & FORM HELPERS
     openModal(item = null) {
         this.errors = {};
         this.isModalOpen = true;
@@ -27,12 +37,18 @@ export default () => ({
             this.form.name = '';
         }
     },
+
     closeModal() {
         this.isModalOpen = false;
-        this.form.id = null;
-        this.form.name = '';
+        setTimeout(() => {
+            this.form.id = null;
+            this.form.name = '';
+            this.errors = {};
+        }, 300); 
     },
-    saveData() {
+
+    // CRUD LOGIC
+    async saveData() {
         this.isSaving = true;
         this.errors = {};
 
@@ -40,117 +56,131 @@ export default () => ({
         const url = isEdit ? `/categories/${this.form.id}` : `/categories`;
         const method = isEdit ? 'PUT' : 'POST';
 
-        fetch(url, {
-            method,
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document
-                    .querySelector('meta[name="csrf-token"]')
-                    ?.getAttribute('content'),
-            },
-            body: JSON.stringify({
-                name: this.form.name,
-            })
-        })
-        .then(async res => {
-            const data = await res.json();
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'),
+                },
+                body: JSON.stringify({ name: this.form.name })
+            });
 
-            if (!res.ok) {
-                if (res.status === 422) {
+            const data = await response.json();
+
+            if (!response.ok) {
+                if (response.status === 422) {
                     this.errors = data.errors || {};
-                    throw new Error('Validasi gagal');
+                    throw new Error('Mohon periksa inputan Anda.');
                 }
-                throw new Error(data.message || 'Terjadi kesalahan');
+                throw new Error(data.message || 'Terjadi kesalahan sistem.');
             }
 
-            return data;
-        })
-        .then(data => {
             this.closeModal();
             this.$dispatch('refresh-table');
-            alert(data.message || 'Data berhasil disimpan');
-        })
-        .catch(err => {
-            console.error(err);
-        })
-        .finally(() => {
-            this.isSaving = false;
-        });
-    },
-    deleteItem(id) {
-        if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+            
+            Alpine.store('notif').success(data.message || 'Data berhasil disimpan');
 
-        fetch(`/categories/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'Accept': 'application/json',
-                'X-CSRF-TOKEN': document
-                    .querySelector('meta[name="csrf-token"]')
-                    ?.getAttribute('content'),
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                this.$dispatch('refresh-table');
-            } else {
-                alert(data.message || 'Gagal menghapus data');
-            }
-        });
+        } catch (error) {
+            console.error(error);
+            Alpine.store('notif').error(error.message);
+        } finally {
+            this.isSaving = false;
+        }
     },
+
+    confirmDelete(id) {
+        this.deleteId = id;
+        this.isDeleteModalOpen = true;
+    },
+
+    cancelDelete() {
+        this.deleteId = null;
+        this.isDeleteModalOpen = false;
+    },
+
+    async deleteItem() {
+        if (!this.deleteId) return;
+
+        try {
+            const response = await fetch(`/categories/${this.deleteId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'),
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success || response.ok) {
+                this.$dispatch('refresh-table');
+                Alpine.store('notif').success('Data berhasil dihapus');
+            } else {
+                throw new Error(data.message || 'Gagal menghapus data');
+            }
+        } catch (error) {
+            Alpine.store('notif').error(error.message);
+        } finally {
+            this.isDeleteModalOpen = false;
+            this.deleteId = null;
+        }
+    },
+
+    // IMPORT LOGIC
     openImportModal() {
         this.isImportModalOpen = true;
         this.importFile = null;
-
-        if(document.getElementById('fileInput')) document.getElementById('fileInput').value = '';
+        const fileInput = document.getElementById('fileInput');
+        if(fileInput) fileInput.value = ''; 
     },
+
     closeImportModal() {
         this.isImportModalOpen = false;
     },
+
     downloadTemplate() {
         window.location.href = '/categories/template/download';
     },
+
     handleFileChange(event) {
         this.importFile = event.target.files[0];
     },
-    submitImport() {
+
+    async submitImport() {
         if (!this.importFile) {
-            alert('Pilih file dulu!');
+            Alpine.store('notif').info('Silakan pilih file terlebih dahulu');
             return;
         }
 
         this.isImporting = true;
-
         let formData = new FormData();
         formData.append('file', this.importFile);
 
-        fetch('/categories/import', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json'
-            },
-            body: formData
-        })
-        .then(async res => {
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data.message || 'Gagal Import');
-            }
-            return data;
-        })
-        .then(data => {
+        try {
+            const response = await fetch('/categories/import', {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json'
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) throw new Error(data.message || 'Gagal Import');
+
             this.closeImportModal();
             this.$dispatch('refresh-table');
-            alert(data.message);
-        })
-        .catch(error => {
-            alert(error.message);
-        })
-        .finally(() => {
-            this.isImporting = false;
-        });
-    }
+            
+            Alpine.store('notif').success(data.message || 'Import berhasil diproses');
 
+        } catch (error) {
+            Alpine.store('notif').error(error.message);
+        } finally {
+            this.isImporting = false;
+        }
+    }
 });

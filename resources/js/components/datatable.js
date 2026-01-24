@@ -1,10 +1,9 @@
 export default (initialInput) => ({
-    // Hybrid Config: Support String (Kategori) dan Object (Produk)
     config: typeof initialInput === 'string' 
         ? { url: initialInput, columns: [] } 
         : initialInput,
 
-    items: [], // Kita pakai 'items' untuk KEDUANYA
+    items: [],
     nextPageUrl: null, 
     hasMorePages: false,
     
@@ -16,7 +15,6 @@ export default (initialInput) => ({
     
     init() {
         if (!this.config.url) return;
-
         this.fetchData(this.config.url, true); 
 
         this.$watch('search', (value) => {
@@ -28,9 +26,11 @@ export default (initialInput) => ({
             this.fetchData(this.config.url, true);
         });
 
-        this.$watch('limit', () => { this.fetchData(this.config.url, true); });
+        this.$watch('limit', () => { 
+            this.fetchData(this.config.url, true); 
+        });
 
-        window.addEventListener('refresh-datatable', () => {
+        window.addEventListener('refresh-table', () => {
             this.fetchData(this.config.url, true);
         });
     },
@@ -54,8 +54,7 @@ export default (initialInput) => ({
             }
         })
         .then(res => {
-            // Cek jika error server (HTML response)
-            if (!res.ok) throw new Error('Server Error');
+            if (!res.ok) throw new Error('Gagal memuat data');
             return res.json();
         })
         .then(response => {
@@ -73,6 +72,9 @@ export default (initialInput) => ({
         })
         .catch(error => {
             console.error('Error fetching data:', error);
+            if(window.Alpine && window.Alpine.store('notif')) {
+                window.Alpine.store('notif').error('Gagal memuat tabel');
+            }
         })
         .finally(() => {
             this.isLoading = false;
@@ -85,21 +87,13 @@ export default (initialInput) => ({
         }
     },
     
-    deleteItem(id) {
-        if (!confirm('Hapus item ini?')) return;
-        const baseUrl = this.config.url.split('?')[0];
-
-        fetch(`${baseUrl}/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json'
-            }
-        })
-        .then(res => res.json())
-        .then(data => {
-            this.fetchData(this.config.url, true);
-            alert(data.message || 'Berhasil');
-        });
+    sortBy(field) {
+        if (this.sortField === field) {
+            this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            this.sortField = field;
+            this.sortDirection = 'desc';
+        }
+        this.fetchData(this.config.url, true);
     }
 });

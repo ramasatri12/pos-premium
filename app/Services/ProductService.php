@@ -67,6 +67,7 @@ class ProductService
                     Storage::disk('public')->delete($product->image);
                 }
                 $product->image = $data['image']->store('products', 'public');
+                $product->save();
             }
 
             $product->update([
@@ -124,14 +125,14 @@ class ProductService
         });
     }
 
-    
     public function deleteProduct(Product $product)
     {
+        if ($product->transactionItems()->exists()) {
+            throw new \Exception("Produk tidak bisa dihapus karena sudah ada riwayat transaksi. Silakan non-aktifkan saja.");
+        }
         return DB::transaction(function () use ($product) {
             $product->variants()->delete();
-
             $product->delete();
-
             return true;
         });
     }
